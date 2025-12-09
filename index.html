@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Booking Pesawat</title>
+    <style>
+        :root {
+            --primary: #007bff;
+            --success: #28a745;
+            --danger: #dc3545;
+            --dark: #343a40;
+            --light: #f8f9fa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: var(--dark);
+        }
+
+        /* Card Style */
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        /* Form Style */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 10px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box; /* Agar padding tidak merusak width */
+        }
+
+        button {
+            cursor: pointer;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .btn-primary { background-color: var(--primary); color: white; width: 100%; margin-top: 10px; }
+        .btn-primary:hover { background-color: #0056b3; }
+
+        .btn-sm { padding: 5px 10px; font-size: 0.8em; margin-right: 5px; }
+        .btn-pay { background-color: var(--success); color: white; }
+        .btn-cancel { background-color: var(--danger); color: white; }
+
+        /* Search Bar */
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        /* Table Style */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background-color: var(--dark);
+            color: white;
+        }
+
+        tr:hover { background-color: #f1f1f1; }
+
+        /* Badge Status */
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            color: white;
+        }
+        .bg-booked { background-color: #ffc107; color: #000; }
+        .bg-paid { background-color: var(--success); }
+        .bg-cancelled { background-color: var(--danger); }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Manajemen Tiket Pesawat</h1>
+
+    <!-- FORM BOOKING BARU -->
+    <div class="card">
+        <h2>Buat Booking Baru</h2>
+        <form id="bookingForm">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>ID Pesawat (Contoh: 1)</label>
+                    <input type="number" id="idPesawat" required placeholder="ID Pesawat dari DB">
+                </div>
+                <div class="form-group">
+                    <label>Nama Penumpang</label>
+                    <input type="text" id="namaPenumpang" required placeholder="Nama Lengkap">
+                </div>
+                <div class="form-group">
+                    <label>No. Identitas</label>
+                    <input type="text" id="nomorIdentitas" required placeholder="NIK / Paspor">
+                </div>
+                <div class="form-group">
+                    <label>Kota Asal</label>
+                    <input type="text" id="kotaAsal" required placeholder="Misal: Jakarta">
+                </div>
+                <div class="form-group">
+                    <label>Kota Tujuan</label>
+                    <input type="text" id="kotaTujuan" required placeholder="Misal: Bali">
+                </div>
+                <div class="form-group">
+                    <label>Waktu Berangkat</label>
+                    <input type="datetime-local" id="waktuBerangkat" required>
+                </div>
+                <div class="form-group">
+                    <label>Waktu Tiba</label>
+                    <input type="datetime-local" id="waktuTiba" required>
+                </div>
+                <div class="form-group">
+                    <label>Nomor Kursi</label>
+                    <input type="text" id="nomorKursi" required placeholder="12A">
+                </div>
+                <div class="form-group">
+                    <label>Harga (Rp)</label>
+                    <input type="number" id="harga" required placeholder="1000000">
+                </div>
+            </div>
+            <button type="submit" class="btn-primary">Simpan Booking</button>
+        </form>
+    </div>
+
+    <!-- LIST & SEARCH -->
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h2>Daftar Tiket</h2>
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Cari Kode Booking..." style="width: 200px;">
+                <button onclick="searchTiket()" style="background:var(--dark); color:white;">Cari</button>
+                <button onclick="loadTikets()" style="background:#6c757d; color:white;">Reset</button>
+            </div>
+        </div>
+        
+        <div style="overflow-x:auto;">
+            <table id="tiketTable">
+                <thead>
+                    <tr>
+                        <th>Kode</th>
+                        <th>Maskapai</th>
+                        <th>Penumpang</th>
+                        <th>Rute</th>
+                        <th>Jadwal</th>
+                        <th>Kursi</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Data akan dimuat di sini oleh JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Konfigurasi URL API (Sesuaikan port dengan API Anda saat running)
+    const API_URL = 'http://localhost:5188/api/tiket'; 
+
+    // Helper untuk format Rupiah
+    const formatRupiah = (number) => {
+        return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(number);
+    }
+
+    // Helper untuk format Tanggal
+    const formatDate = (dateString) => {
+        const date = new Date(dateString);
+        return date.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute:'2-digit' });
+    }
+
+    // 1. Fungsi Load Semua Tiket (GET)
+    async function loadTikets() {
+        try {
+            const response = await fetch(API_URL);
+            const data = await response.json();
+            renderTable(data);
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Gagal mengambil data tiket. Pastikan API berjalan dan CORS aktif.');
+        }
+    }
+
+    // 2. Fungsi Cari Tiket (GET by Code)
+    async function searchTiket() {
+        const kode = document.getElementById('searchInput').value;
+        if (!kode) {
+            alert('Masukkan kode booking!');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_URL}/search/${kode}`);
+            if (!response.ok) throw new Error('Tiket tidak ditemukan');
+            const data = await response.json();
+            renderTable([data]); // Render array berisi 1 item
+        } catch (error) {
+            alert(error.message);
+            loadTikets();
+        }
+    }
+
+    // 3. Render Tabel
+    function renderTable(tickets) {
+        const tbody = document.querySelector('#tiketTable tbody');
+        tbody.innerHTML = '';
+
+        if (tickets.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Tidak ada data</td></tr>';
+            return;
+        }
+
+        tickets.forEach(tiket => {
+            const tr = document.createElement('tr');
+            
+            // Tentukan warna badge status
+            let badgeClass = 'bg-booked';
+            if (tiket.statusTiket === 'PAID') badgeClass = 'bg-paid';
+            if (tiket.statusTiket === 'CANCELLED') badgeClass = 'bg-cancelled';
+
+            // Tombol Aksi (Hanya muncul jika status BOOKED)
+            let actionButtons = '-';
+            if (tiket.statusTiket === 'BOOKED') {
+                actionButtons = `
+                    <button class="btn-sm btn-pay" onclick="updateStatus(${tiket.idTiket}, 'PAID')">Bayar</button>
+                    <button class="btn-sm btn-cancel" onclick="updateStatus(${tiket.idTiket}, 'CANCELLED')">Batal</button>
+                `;
+            }
+
+            tr.innerHTML = `
+                <td><strong>${tiket.kodeBooking}</strong></td>
+                <td>${tiket.namaMaskapai}<br><small>${tiket.kodeMaskapai}</small></td>
+                <td>${tiket.namaPenumpang}</td>
+                <td>${tiket.kotaAsal} &rarr; ${tiket.kotaTujuan}</td>
+                <td><small>${formatDate(tiket.waktuBerangkat)}</small></td>
+                <td>${tiket.nomorKursi}</td>
+                <td><span class="badge ${badgeClass}">${tiket.statusTiket}</span></td>
+                <td>${actionButtons}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // 4. Handle Form Submit (POST)
+    document.getElementById('bookingForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const newTiket = {
+            idPesawat: parseInt(document.getElementById('idPesawat').value),
+            namaPenumpang: document.getElementById('namaPenumpang').value,
+            nomorIdentitas: document.getElementById('nomorIdentitas').value,
+            kotaAsal: document.getElementById('kotaAsal').value,
+            kotaTujuan: document.getElementById('kotaTujuan').value,
+            waktuBerangkat: document.getElementById('waktuBerangkat').value,
+            waktuTiba: document.getElementById('waktuTiba').value,
+            nomorKursi: document.getElementById('nomorKursi').value,
+            harga: parseFloat(document.getElementById('harga').value)
+        };
+
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newTiket)
+            });
+
+            if (!response.ok) {
+                const err = await response.json();
+                throw new Error(err.message || 'Gagal membuat booking');
+            }
+
+            alert('Booking Berhasil!');
+            this.reset(); // Reset form
+            loadTikets(); // Refresh tabel
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
+    });
+
+    // 5. Update Status (PATCH)
+    async function updateStatus(id, newStatus) {
+        if (!confirm(`Ubah status menjadi ${newStatus}?`)) return;
+
+        try {
+            const response = await fetch(`${API_URL}/${id}/status`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: newStatus })
+            });
+
+            if (!response.ok) throw new Error('Gagal update status');
+            
+            loadTikets(); // Refresh tabel
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
+    }
+
+    // Load data saat halaman pertama kali dibuka
+    loadTikets();
+
+</script>
+
+</body>
+</html>
